@@ -1,0 +1,81 @@
+# Despliegue completo del sistema de predicción de consumo eléctrico.
+# Los tres repositorios deben estar clonados en la misma carpeta:
+#   practica3/
+#   ├── acquisition-service/
+#   ├── prediction-service/
+#   └── orchestrator-service/   ← este fichero
+#
+# Arrancar:  docker compose up -d --build
+# Parar:     docker compose down
+
+name: prediccion-consumo
+
+services:
+
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    ports:
+      - "27017:27017"            # para conectarse con MongoDB Compass
+    volumes:
+      - mongo-data:/data/db      # los datos se conservan entre reinicios
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  acquisition-service:
+    build: ../acquisition-service
+    image: acquisition-service:1.0
+    container_name: acquisition-service
+    env_file: ../acquisition-service/.env        # TOKEN y datos de KUNNA
+    environment:
+      MONGO_URI: mongodb://mongo:27017/prediction
+    ports:
+      - "3001:3001"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  prediction-service:
+    build: ../prediction-service
+    image: prediction-service:1.0
+    container_name: prediction-service
+    environment:
+      PORT: 3002
+      MODEL_VERSION: v1.0
+      MONGO_URI: mongodb://mongo:27017/prediction
+    ports:
+      - "3002:3002"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:                 # sano cuando el modelo ONNX está cargado (/ready)
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3002/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  orchestrator-service:
+    build: .
+    image: orchestrator-service:1.0
+    container_name: orchestrator-service
+    environment:
+      PORT: 8080
+      ACQUISITION_URL: http://acquisition-service:3001
+      PREDICTION_URL: http://prediction-service:3002
+      EXECUTION_TIMEOUT_MS: 20000
+    ports:
+      - "8080:8080"
+    depends_on:
+      acquisition-service:
+        condition: service_started
+      prediction-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

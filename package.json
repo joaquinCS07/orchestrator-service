@@ -1,0 +1,26 @@
+{
+  "name": "orchestrator-service",
+  "version": "1.0.0",
+  "description": "Orquestador: coordina acquisition-service y prediction-service",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joaquinCS07/orchestrator-service.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/joaquinCS07/orchestrator-service/issues"
+  },
+  "homepage": "https://github.com/joaquinCS07/orchestrator-service#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
