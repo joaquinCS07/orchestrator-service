@@ -1,7 +1,11 @@
+const cors = require("cors");
 const express = require('express');
 const orchestratorRoutes = require('./routes/orchestrator.routes');
 
 const app = express();
+
+// Permitir peticiones desde otros orígenes (el frontend se sirve desde otro puerto)
+app.use(cors());
 
 // Registrar cada petición en la terminal: método, ruta, código y tiempo
 app.use((req, res, next) => {
